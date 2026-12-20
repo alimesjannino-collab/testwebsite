@@ -1,29 +1,32 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Wow tetris</title>
+<title>Tetris Game</title>
 <style>
 body {
-    background:black ;
+    background: #151515;
     color: white;
     text-align: center;
     font-family: Arial;
 }
 canvas {
-    background: #000;
+    background: black;
     border: 3px solid white;
 }
-button {
-    padding: 10px 20px;
-    margin: 10px;
-    cursor: pointer;
-}
+input { width: 180px; }
 </style>
 </head>
 <body>
+
 <h1>TETRIS</h1>
 <h3>Score: <span id="score">0</span></h3>
+
 <canvas id="game" width="300" height="600"></canvas>
+
+<p>Speed: <span id="speedLabel">500</span> ms</p>
+<input type="range" id="speed" min="100" max="1000"
+value="500" step="50">
+
 <p>← → Move | ↑ Rotate | ↓ Drop</p>
 <button onclick="location.reload()">Restart</button>
 
@@ -47,6 +50,7 @@ const shapes = [
 ];
 
 let piece, score = 0, gameOver = false;
+let timer;
 
 function newPiece() {
     let id = Math.floor(Math.random() * shapes.length);
@@ -58,8 +62,8 @@ function newPiece() {
 }
 
 function collision(p, dx=0, dy=0, shape=p.shape) {
-    return shape.some((row, y) =>
-        row.some((cell, x) => cell &&
+    return shape.some((row,y) =>
+        row.some((cell,x) => cell &&
             (p.x+x+dx < 0 || p.x+x+dx >= COLS ||
              p.y+y+dy >= ROWS ||
              (p.y+y+dy >= 0 && board[p.y+y+dy][p.x+x+dx]))
@@ -68,10 +72,10 @@ function collision(p, dx=0, dy=0, shape=p.shape) {
 }
 
 function rotate() {
-    let rotated = piece.shape[0].map((_, i) =>
+    let rotated = piece.shape[0].map((_,i) =>
         piece.shape.map(row => row[i]).reverse()
     );
-    if (!collision(piece, 0, 0, rotated))
+    if (!collision(piece,0,0,rotated))
         piece.shape = rotated;
 }
 
@@ -113,7 +117,8 @@ function draw() {
         row.forEach((cell,x) => {
             if (cell) {
                 ctx.fillStyle = piece.color;
-                ctx.fillRect((piece.x+x)*SIZE,(piece.y+y)*SIZE,SIZE-1,SIZE-1);
+                ctx.fillRect((piece.x+x)*SIZE,
+                (piece.y+y)*SIZE,SIZE-1,SIZE-1);
             }
         })
     );
@@ -126,13 +131,30 @@ function draw() {
 }
 
 function update() {
-    if (gameOver) return;
+    if (gameOver) {
+        clearInterval(timer);
+        return;
+    }
+
     if (!collision(piece,0,1)) piece.y++;
     else merge();
+
     draw();
 }
 
-document.addEventListener("keydown", e => {
+function setSpeed() {
+    let speed = Number(document.getElementById("speed").value);
+
+    document.getElementById("speedLabel").textContent = speed;
+
+    clearInterval(timer);
+    if (!gameOver)
+        timer = setInterval(update,speed);
+}
+
+document.getElementById("speed").addEventListener("input",setSpeed);
+
+document.addEventListener("keydown",e => {
     if (gameOver) return;
 
     if (e.key === "ArrowLeft" && !collision(piece,-1))
@@ -147,7 +169,7 @@ document.addEventListener("keydown", e => {
 
 piece = newPiece();
 draw();
-setInterval(update,250);
+setSpeed();
 </script>
 
 </body>
